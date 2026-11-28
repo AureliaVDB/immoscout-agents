@@ -1,0 +1,17 @@
+﻿{
+  "max_warmmiete_eur": 1300,
+  "min_rooms": 2,
+  "must_have": ["Einbauküche (fitted kitchen)", "Modern, bright interior"],
+  "allowed_districts": [
+    "Stuttgart-Mitte", "Mitte", "Stadtmitte", "Europaviertel",
+    "Stuttgart-Nord", "Nord", "Nordbahnhof", "Prag", "Killesberg",
+    "Feuerbach", "Lemberg", "Föhrich",
+    "Bad Cannstatt", "Cannstatt", "Sommerrain", "Im Geiger", "Wasen", "Hallschlag", "Burgholzhof", "Münster"
+  ],
+  "excluded_districts": [
+    "Stuttgart-Ost", "Gablenberg", "Wangen", "Untertürkheim",
+    "Zuffenhausen", "Fellbach", "Steinhaldenfeld", "Vaihingen", "Möhringen", "Degerloch"
+  ],
+  "dealbreakers": ["WBS erforderlich", "Tauschwohnung", "Befristet", "WG-Zimmer", "No kitchen"],
+  "bio": "Wir sind ein ruhiges, zuverlässiges Paar (21 und 19 Jahre alt), beide berufstätige Studierende mit einem gemeinsamen Nettoeinkommen von 3.000 € im Monat. Wir sind Nichtraucher, haben keine Haustiere und suchen eine langfristige, gepflegte Wohnung."
+}
