@@ -1,5 +1,5 @@
+﻿.env
 venv/
-.env
 __pycache__/
-*.pyc
 *.db
+last_run.log
