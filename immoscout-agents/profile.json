@@ -1,22 +1,16 @@
 ﻿{
-  "max_warmmiete_eur": 1300,
-  "min_rooms": 2,
   "allowed_regions": [
-    "Stuttgart-Mitte", "Mitte", "Stadtmitte", "Europaviertel",
-    "Stuttgart-Nord", "Nord", "Nordbahnhof", "Prag", "Killesberg",
-    "Bad Cannstatt", "Cannstatt", "Sommerrain", "Im Geiger", "Wasen", "Hallschlag", "Burgholzhof",
-    "Münster", "Muenster",
-    "Zuffenhausen",
-    "Feuerbach"
+    "Stuttgart-Mitte", "Mitte", "Stadtmitte", "Europaviertel", "Hauptbahnhof", "Kernerviertel",
+    "Neue Vorstadt", "Oberer Schlossgarten", "Rathaus", "Universität", "Diemershalde", "Dobel", "Heusteigviertel",
+    "Stuttgart-Nord", "Nord", "Nordbahnhof", "Am Bismarckturm", "Am Pragfriedhof", "Auf der Prag", "Prag",
+    "Killesberg", "Lenzhalde", "Relenberg", "Mönchhalde", "Heilbronner Straße", "Rosensteinpark", "Weißenhof", "Birkenwald",
+    "Bad Cannstatt", "Cannstatt", "Altenburg", "Burgholzhof", "Espan", "Hallschlag", "Im Geiger", "Kurpark",
+    "Muckensturm", "Neckarvorstadt", "Schmidener Vorstadt", "Seelberg", "Sommerrain", "Steinhaldenfeld",
+    "Veielbrunnen", "Wasen", "Winterhalde",
+    "Münster",
+    "Zuffenhausen", "Rot", "Neuwirtshaus", "Frauenland", "Schützenbühl",
+    "Feuerbach", "Lemberg/Föhrich", "Feuerbacher Tal", "Siegelberg", "Hohe Warte"
   ],
-  "min_epc_class": "E",
   "min_year_built": 2010,
-  "renovation_keywords": [
-    "renoviert", "saniert", "kernsaniert", "modernisiert",
-    "neuwertig", "umgebaut", "erstbezug nach sanierung",
-    "renovated", "rebuilt", "refurbished"
-  ],
-  "bonus_keywords": ["modern"],
-  "dealbreakers": ["WBS erforderlich", "Tauschwohnung", "Befristet", "WG-Zimmer"],
-  "bio": "Wir sind ein ruhiges, zuverlässiges Paar (21 und 19 Jahre alt), beide berufstätige Studierende mit einem gemeinsamen Nettoeinkommen von 3.000 € im Monat. Wir sind Nichtraucher, haben keine Haustiere und suchen eine langfristige, gepflegte Wohnung."
+  "bio": "Wir sind ein ruhiges, zuverlässiges Paar (21 und 19 Jahre alt), beide berufstätige Studierende mit einem gemeinsamen Nettoeinkommen von 3.000 € im Monat. Wir sind Nichtraucher, haben keine Haustiere und suchen eine gepflegte Wohnung für ein langfristiges Mietverhältnis."
 }
