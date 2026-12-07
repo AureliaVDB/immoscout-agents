@@ -11,14 +11,15 @@ def main():
     tools.scrape_all_unread_emails()
 
     print("\n=== STEP 2: Region Pre-Filter + AGENT 1 (Analyst & Filter) ===")
-    pending = database.get_listings_by_status("new") + database.get_listings_by_status("translated")
+    pending = database.get_listings_by_status("new")
     for item in pending:
         expose_id = item["expose_id"]
         raw_combo = f"{item['title']} {item['raw_text']}"
 
-        if not tools.matches_allowed_region(raw_combo, profile["allowed_regions"]):
-            print(f"Skipping {expose_id} (outside target Stuttgart regions)")
-            database.update_decision(expose_id, "rejected", "", "Outside allowed regions")
+        district = tools.get_district(item["raw_text"])
+        if not tools.matches_allowed_region(district, profile["allowed_regions"]):
+            print(f"Skipping {expose_id} (district {district} is not a target region)")
+            database.update_decision(expose_id, "rejected", "", f"Outside allowed regions ({district})")
             continue
 
         dealbreaker = tools.check_instant_dealbreakers(raw_combo)
@@ -30,8 +31,8 @@ def main():
         print(f"[Agent 1] Evaluating Exposé {expose_id}...")
         facts = tools.extract_listing_facts(expose_id)
         out = agents.run_agent_1(expose_id, facts)
-        updated = tools.get_listing_by_id(expose_id)
-        print(f" -> {updated['status'].upper()} | {updated.get('photo_verdict') or out[:140]}")
+        updated = database.get_listing(expose_id)
+        print(f" -> {updated['status'].upper()} | {updated.get('decision_reason') or out[:140]}")
 
     print("\n=== STEP 3: AGENT 2 (Personalize German Texts & Send Email) ===")
     approved = database.get_listings_by_status("approved")

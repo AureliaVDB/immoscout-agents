@@ -1,7 +1,6 @@
 ﻿import os
 import re
 import json
-import sqlite3
 import imaplib
 import smtplib
 import email
@@ -22,18 +21,24 @@ def load_user_profile() -> dict:
     with open("profile.json", "r", encoding="utf-8-sig") as f:
         return json.load(f)
 
-def get_listing_by_id(expose_id: str) -> dict | None:
-    conn = sqlite3.connect(database.DB_PATH)
-    conn.row_factory = sqlite3.Row
-    c = conn.cursor()
-    c.execute("SELECT * FROM listings WHERE expose_id = ?", (str(expose_id),))
-    row = c.fetchone()
-    conn.close()
-    return dict(row) if row else None
+def get_district(raw_text: str) -> str | None:
+    """Read the district from the listing address, e.g. '... 70469 Lemberg/Föhrich, Stuttgart' -> 'Lemberg/Föhrich'.
+    The postcode and district are there even when the street is hidden."""
+    address = re.search(r"""["']?address["']?\s*[:=]\s*["']([^"']*)["']""", raw_text)
+    if not address:
+        return None
+    district = re.search(r"\b\d{5}\s+([^,]+)", address.group(1))
+    if not district:
+        return None
+    return district.group(1).replace("(Ortsteil)", "").strip()
 
-def matches_allowed_region(text: str, allowed_regions: list[str]) -> bool:
-    lower_text = text.lower()
-    return any(region.lower() in lower_text for region in allowed_regions)
+def matches_allowed_region(district: str | None, allowed_regions: list[str]) -> bool:
+    """Exact district, or a part of it like 'Feuerbach-Mitte' or 'Zuffenhausen-Hohenstein'.
+    'Möhringen-Mitte' does not match 'Mitte'."""
+    if not district:
+        return False
+    d = district.lower()
+    return any(d == r.lower() or d.startswith(r.lower() + "-") for r in allowed_regions)
 
 def check_instant_dealbreakers(text: str) -> str | None:
     patterns = {
@@ -47,19 +52,21 @@ def check_instant_dealbreakers(text: str) -> str | None:
             return label
     return None
 
+def get_description(raw_text: str) -> str:
+    """The landlord's own description text from the stored exposé."""
+    match = re.search(r"""["']?description["']?\s*[:=]\s*["']""", raw_text)
+    if not match:
+        return ""
+    return raw_text[match.end():].replace("\\n", " ").strip()
+
 def extract_listing_facts(expose_id: str) -> str:
     """Pre-extract key facts and a compact snippet so Agent 1 only needs one tool call."""
-    item = get_listing_by_id(expose_id)
+    item = database.get_listing(expose_id)
     if not item:
         return f"Exposé {expose_id} not found."
 
     text = f"{item['title']} {item['raw_text']}"
 
-    epc_match = re.search(
-        r"(?:energieeffizienzklasse|efficiency[_\s]?class|energy[_\s]?class)[\"'=:\s]{1,10}([A-H]\+?)",
-        text,
-        re.IGNORECASE,
-    )
     year_match = re.search(
         r"(?:baujahr|construction[_\s]?year|year[_\s]?built)[\"'=:\s]{1,10}(\d{4})",
         text,
@@ -67,30 +74,29 @@ def extract_listing_facts(expose_id: str) -> str:
     )
     renov_hits = sorted(set(m.lower() for m in RENOVATION_PATTERN.findall(text)))
     has_kitchen_word = bool(re.search(r"(einbauküche|ebk|küche|kitchen|ablöse|übernahme)", text, re.IGNORECASE))
-    has_modern = bool(re.search(r"\bmodern\w*", text, re.IGNORECASE))
 
     facts = {
         "expose_id": str(expose_id),
         "title": item["title"],
-        "detected_epc": epc_match.group(1).upper() if epc_match else "Not given",
+        "district": get_district(item["raw_text"]),
         "detected_build_year": int(year_match.group(1)) if year_match else "Not given",
         "renovation_or_rebuild_words_found": renov_hits if renov_hits else "None",
         "kitchen_or_takeover_mentioned": has_kitchen_word,
-        "mentions_modern_bonus": has_modern,
         "text_snippet": item["raw_text"][:1200],
     }
     return json.dumps(facts, ensure_ascii=False)
 
 def get_approved_listing_details(expose_id: str) -> str:
-    """Compact details for Agent 2."""
-    item = get_listing_by_id(expose_id)
+    """Compact details for Agent 2: the real district and the landlord's description,
+    so the agent has facts to write about instead of guessing."""
+    item = database.get_listing(expose_id)
     if not item:
         return f"Exposé {expose_id} not found."
     return json.dumps(
         {
             "expose_id": str(expose_id),
-            "title": item["title"],
-            "snippet": item["raw_text"][:1000],
+            "district": get_district(item["raw_text"]) or "Stuttgart",
+            "description": get_description(item["raw_text"])[:1000],
         },
         ensure_ascii=False,
     )
@@ -161,7 +167,6 @@ def scrape_all_unread_emails() -> list[str]:
                 title=str(title),
                 url=f"https://www.immobilienscout24.de/expose/{expose_id}",
                 raw_text=clean_str,
-                image_urls="[]",
             )
             saved.append(expose_id)
             print(f"Saved exposé {expose_id}")
@@ -175,7 +180,7 @@ def scrape_all_unread_emails() -> list[str]:
 @tool(return_direct=True)
 def save_filter_decision(expose_id: str, decision: str, reason: str) -> str:
     """Save Agent 1's verdict for an exposé. decision must be 'approve' or 'reject'. reason is a 1-sentence explanation."""
-    item = get_listing_by_id(expose_id)
+    item = database.get_listing(expose_id)
     passed = str(decision).strip().lower() in ("approve", "approved", "pass", "passed", "true", "yes")
     has_modern = bool(item and re.search(r"\bmodern\w*", f"{item['title']} {item['raw_text']}", re.IGNORECASE))
     note = f"[Modern] {reason}" if (passed and has_modern) else reason
@@ -188,7 +193,7 @@ def save_filter_decision(expose_id: str, decision: str, reason: str) -> str:
 @tool(return_direct=True)
 def save_personalized_inquiry(expose_id: str, custom_german_sentences: str) -> str:
     """Save Agent 2's 1-2 tailored German sentences merged into the base applicant message and shortlist the apartment."""
-    item = get_listing_by_id(expose_id)
+    item = database.get_listing(expose_id)
     if not item:
         return f"Exposé {expose_id} not found."
 
@@ -196,6 +201,7 @@ def save_personalized_inquiry(expose_id: str, custom_german_sentences: str) -> s
     title = item.get("title", "")
     clean_title = title.strip() if title and not title.startswith("Exposé") else "Ihre Wohnung in Stuttgart"
     hook = custom_german_sentences.strip().strip('"').strip("'")
+    bio = load_user_profile()["bio"]
 
     mentions_takeover = bool(re.search(r"(ablöse|übernahme|vormieter)", raw_text, re.IGNORECASE))
     kitchen_line = (
@@ -208,15 +214,14 @@ def save_personalized_inquiry(expose_id: str, custom_german_sentences: str) -> s
         f"Sehr geehrte Damen und Herren,\n\n"
         f"mit großem Interesse haben wir Ihre Anzeige „{clean_title}“ auf ImmoScout24 gesehen. "
         f"{hook}\n\n"
-        f"Wir sind ein ruhiges, zuverlässiges Paar (21 und 19 Jahre alt), beide berufstätige Studierende mit einem gemeinsamen Nettoeinkommen von 3.000 € im Monat. "
-        f"Wir sind Nichtraucher, haben keine Haustiere und suchen eine gepflegte Wohnung für ein langfristiges Mietverhältnis. "
+        f"{bio} "
         f"{kitchen_line}Einkommensnachweise und weitere Unterlagen lassen wir Ihnen bei Interesse gerne zukommen.\n\n"
         f"Über eine Einladung zu einem Besichtigungstermin würden wir uns sehr freuen.\n\n"
         f"Mit freundlichen Grüßen\n"
         f"[Eure Namen]"
     )
 
-    database.update_decision(str(expose_id), "shortlisted", full_message, item.get("photo_verdict") or "")
+    database.update_decision(str(expose_id), "shortlisted", full_message, item.get("decision_reason") or "")
     return f"Shortlisted exposé {expose_id} with personalized German message."
 
 def send_digest_email_now() -> str:
@@ -237,7 +242,7 @@ def send_digest_email_now() -> str:
 
     blocks = []
     for idx, apt in enumerate(apartments, 1):
-        modern_tag = " [Modern]" if "[Modern]" in (apt.get("photo_verdict") or "") else ""
+        modern_tag = " [Modern]" if "[Modern]" in (apt.get("decision_reason") or "") else ""
         blocks.append(
             f"{idx}. {apt['title']}{modern_tag}\n"
             f"Link: {apt['url']}\n\n"
