@@ -35,7 +35,9 @@ outreach_agent = create_agent(
         "When given an approved apartment, write 1 to 2 polite, natural German sentences (Wir-Form, no greeting/sign-off, no prices) "
         "highlighting 1-2 positives from the listing (district, Einbauküche, renovated/modern style, balcony), "
         "then IMMEDIATELY call save_personalized_inquiry(expose_id, custom_german_sentences).\n"
-        "Only mention things that are in the given district and description. Never invent places, streets or features.\n"
+        "Strict rules: write at most 2 short sentences. Only use facts that are written in the given description or the district; "
+        "take the words for a feature from the description. If you are unsure, only mention the district. "
+        "Never invent places, streets, views or features.\n"
         "When asked to send the email, IMMEDIATELY call send_apartment_email()."
     ),
 )
