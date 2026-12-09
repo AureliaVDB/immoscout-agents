@@ -57,6 +57,19 @@ def check_instant_dealbreakers(text: str) -> str | None:
             return label
     return None
 
+def get_title(item: dict) -> str:
+    """ImmoScout often gives the useless title 'Beschreibung'. Build a real one from rooms and district,
+    e.g. '3,5-Zimmer-Wohnung in Feuerbach-Mitte'."""
+    title = (item.get("title") or "").strip()
+    if title and title != "Beschreibung" and not title.startswith("Exposé"):
+        return title
+    rooms = re.search(r"""["']?rooms["']?\s*[:=]\s*([\d.]+)""", item.get("raw_text", ""))
+    district = get_district(item.get("raw_text", "")) or "Stuttgart"
+    if rooms:
+        number = f"{float(rooms.group(1)):g}".replace(".", ",")
+        return f"{number}-Zimmer-Wohnung in {district}"
+    return f"Wohnung in {district}"
+
 def get_description(raw_text: str) -> str:
     """The landlord's own description text from the stored exposé."""
     match = re.search(r"""["']?description["']?\s*[:=]\s*["']""", raw_text)
@@ -89,7 +102,7 @@ def extract_listing_facts(expose_id: str) -> str:
 
     facts = {
         "expose_id": str(expose_id),
-        "title": item["title"],
+        "title": get_title(item),
         "district": get_district(item["raw_text"]),
         "detected_build_year": build_year or "Not given",
         "last_renovation_year": renov_year or "Not given",
@@ -212,8 +225,7 @@ def save_personalized_inquiry(expose_id: str, custom_german_sentences: str) -> s
         return f"Exposé {expose_id} not found."
 
     raw_text = item.get("raw_text", "")
-    title = item.get("title", "")
-    clean_title = title.strip() if title and not title.startswith("Exposé") else "Ihre Wohnung in Stuttgart"
+    clean_title = get_title(item)
     hook = custom_german_sentences.strip().strip('"').strip("'")
     profile = load_user_profile()
     bio = profile.get("bio", "")
@@ -260,7 +272,7 @@ def send_digest_email_now() -> str:
     for idx, apt in enumerate(apartments, 1):
         modern_tag = " [Modern]" if "[Modern]" in (apt.get("decision_reason") or "") else ""
         blocks.append(
-            f"{idx}. {apt['title']}{modern_tag}\n"
+            f"{idx}. {get_title(apt)}{modern_tag}\n"
             f"Link: {apt['url']}\n\n"
             f"{apt.get('draft_message', '')}\n"
             f"--------------------------------------------------"
