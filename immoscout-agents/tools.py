@@ -18,8 +18,13 @@ RENOVATION_PATTERN = re.compile(
 )
 
 def load_user_profile() -> dict:
+    """profile.json (districts, build year) plus profile_private.json (name, bio), which is not in git."""
     with open("profile.json", "r", encoding="utf-8-sig") as f:
-        return json.load(f)
+        profile = json.load(f)
+    if os.path.exists("profile_private.json"):
+        with open("profile_private.json", "r", encoding="utf-8-sig") as f:
+            profile.update(json.load(f))
+    return profile
 
 def get_district(raw_text: str) -> str | None:
     """Read the district from the listing address, e.g. '... 70469 Lemberg/Föhrich, Stuttgart' -> 'Lemberg/Föhrich'.
@@ -72,15 +77,24 @@ def extract_listing_facts(expose_id: str) -> str:
         text,
         re.IGNORECASE,
     )
+    renov_year_match = re.search(r"""letzte modernisierung[^"']*["']\s*:\s*["'](\d{4})""", text, re.IGNORECASE)
     renov_hits = sorted(set(m.lower() for m in RENOVATION_PATTERN.findall(text)))
     has_kitchen_word = bool(re.search(r"(einbauküche|ebk|küche|kitchen|ablöse|übernahme)", text, re.IGNORECASE))
+
+    # Build year rule is checked here in Python: the small model gets it wrong when it has to compare years.
+    min_year = load_user_profile()["min_year_built"]
+    build_year = int(year_match.group(1)) if year_match else None
+    renov_year = int(renov_year_match.group(1)) if renov_year_match else None
+    build_year_ok = build_year is None or build_year >= min_year or bool(renov_hits) or (renov_year or 0) >= min_year
 
     facts = {
         "expose_id": str(expose_id),
         "title": item["title"],
         "district": get_district(item["raw_text"]),
-        "detected_build_year": int(year_match.group(1)) if year_match else "Not given",
+        "detected_build_year": build_year or "Not given",
+        "last_renovation_year": renov_year or "Not given",
         "renovation_or_rebuild_words_found": renov_hits if renov_hits else "None",
+        "build_year_ok": build_year_ok,
         "kitchen_or_takeover_mentioned": has_kitchen_word,
         "text_snippet": item["raw_text"][:1200],
     }
@@ -201,7 +215,9 @@ def save_personalized_inquiry(expose_id: str, custom_german_sentences: str) -> s
     title = item.get("title", "")
     clean_title = title.strip() if title and not title.startswith("Exposé") else "Ihre Wohnung in Stuttgart"
     hook = custom_german_sentences.strip().strip('"').strip("'")
-    bio = load_user_profile()["bio"]
+    profile = load_user_profile()
+    bio = profile.get("bio", "")
+    name = profile.get("name", "[Name]")
 
     mentions_takeover = bool(re.search(r"(ablöse|übernahme|vormieter)", raw_text, re.IGNORECASE))
     kitchen_line = (
@@ -218,7 +234,7 @@ def save_personalized_inquiry(expose_id: str, custom_german_sentences: str) -> s
         f"{kitchen_line}Einkommensnachweise und weitere Unterlagen lassen wir Ihnen bei Interesse gerne zukommen.\n\n"
         f"Über eine Einladung zu einem Besichtigungstermin würden wir uns sehr freuen.\n\n"
         f"Mit freundlichen Grüßen\n"
-        f"[Eure Namen]"
+        f"{name}"
     )
 
     database.update_decision(str(expose_id), "shortlisted", full_message, item.get("decision_reason") or "")

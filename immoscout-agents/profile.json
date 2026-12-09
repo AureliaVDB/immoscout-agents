@@ -1,4 +1,4 @@
-﻿{
+{
   "allowed_regions": [
     "Stuttgart-Mitte", "Mitte", "Stadtmitte", "Europaviertel", "Hauptbahnhof", "Kernerviertel",
     "Neue Vorstadt", "Oberer Schlossgarten", "Rathaus", "Universität", "Diemershalde", "Dobel", "Heusteigviertel",
@@ -11,6 +11,5 @@
     "Zuffenhausen", "Rot", "Neuwirtshaus", "Frauenland", "Schützenbühl",
     "Feuerbach", "Lemberg/Föhrich", "Feuerbacher Tal", "Siegelberg", "Hohe Warte"
   ],
-  "min_year_built": 2010,
-  "bio": "Wir sind ein ruhiges, zuverlässiges Paar (21 und 19 Jahre alt), beide berufstätige Studierende mit einem gemeinsamen Nettoeinkommen von 3.000 € im Monat. Wir sind Nichtraucher, haben keine Haustiere und suchen eine gepflegte Wohnung für ein langfristiges Mietverhältnis."
+  "min_year_built": 2010
 }

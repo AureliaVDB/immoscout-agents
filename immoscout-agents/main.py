@@ -1,8 +1,10 @@
-﻿import database
+﻿import sys
+import database
 import agents
 import tools
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # keeps umlauts readable in the console and in last_run.log
     print("=== Initializing Database ===")
     database.init_db()
     profile = tools.load_user_profile()

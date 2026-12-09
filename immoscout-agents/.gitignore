@@ -3,3 +3,4 @@ venv/
 __pycache__/
 *.db
 last_run.log
+profile_private.json

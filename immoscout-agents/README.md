@@ -18,7 +18,7 @@ Warmmiete and room count are not filtered here, because the ImmoScout alert emai
 ollama pull qwen3:1.7b
 python -m venv venv
 venv\Scripts\activate
-pip install langchain langchain-ollama langgraph immoscout python-dotenv
+pip install langchain==1.5.2 langchain-ollama==1.2.0 immoscout==0.2.0 python-dotenv==1.2.4
 ```
 
 Create a `.env` file (never commit it):
@@ -26,6 +26,12 @@ Create a `.env` file (never commit it):
 ```
 GMAIL_USER=you@gmail.com
 GMAIL_APP_PASSWORD=your-app-password
+```
+
+Create `profile_private.json` next to `profile.json` (it is in `.gitignore`):
+
+```
+{ "name": "Your Name", "bio": "German text about the applicants, used in the letter" }
 ```
 
 ## Run
@@ -40,7 +46,8 @@ Double-click `run_manual.bat`, or run `python main.py`.
 | `agents.py` | The two agents (model, system prompts); retries once if an agent forgets its tool |
 | `tools.py` | The agent tools plus helpers (email reading, district check, facts for the agents) |
 | `database.py` | SQLite storage of all listings and their status |
-| `profile.json` | My districts, minimum build year and the text about me used in the letter |
+| `profile.json` | My districts and minimum build year |
+| `profile_private.json` | My name and the text about me for the letter (not in git, see Setup) |
 
 ## Models and agents I tried
 

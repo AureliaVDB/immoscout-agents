@@ -20,7 +20,7 @@ analyst_agent = create_agent(
     tools=[tools.save_filter_decision],
     system_prompt=(
         "You are Agent 1 (Stuttgart Apartment Analyst). Read the listing facts and decide 'approve' or 'reject' using these rules:\n"
-        "- Build year: if >= 2010 or 'Not given', KEEP. If < 2010, KEEP if renovation_or_rebuild_words_found is NOT 'None' (renoviert, saniert, modernisiert, kernsaniert, neuwertig, rebuilt). Reject ONLY if < 2010 AND no renovation words.\n"
+        "- Age: build_year_ok is already checked for you. If build_year_ok is false, REJECT (built before 2010 and not renovated). If it is true, never reject for age.\n"
         "- Kitchen: must have fitted kitchen (Einbauküche/EBK) or takeover from previous tenant (Ablöse/Vormieter). Reject ONLY if it clearly has NO kitchen.\n"
         "You MUST immediately call save_filter_decision(expose_id, decision, reason) ONCE."
     ),
@@ -58,10 +58,12 @@ def run_agent_1(expose_id: str, facts_json: str) -> str:
     answer = _ask(analyst_agent, f"Evaluate expose_id {expose_id} and call save_filter_decision:\n{facts_json}")
     if _status(expose_id) != "new":
         return answer
+    if answer.startswith("Agent error"):  # e.g. Ollama is not running: leave the listing for the next run
+        return answer
 
     # The small model sometimes answers in text instead of calling the tool: ask once more.
     answer = _ask(analyst_agent, f"You did not call the tool. Call save_filter_decision for expose_id {expose_id} now:\n{facts_json}")
-    if _status(expose_id) != "new":
+    if _status(expose_id) != "new" or answer.startswith("Agent error"):
         return answer
 
     # Still no decision: keep the listing so a good apartment is not lost.
