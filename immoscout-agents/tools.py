@@ -280,9 +280,14 @@ def send_digest_email_now() -> str:
 
     msg.set_content("\n\n".join(blocks))
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-        smtp.login(user, password)
-        smtp.send_message(msg)
+    # Port 587 (STARTTLS): port 465 is blocked on some networks, for example at school.
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
+            smtp.starttls()
+            smtp.login(user, password)
+            smtp.send_message(msg)
+    except (OSError, smtplib.SMTPException) as e:
+        return f"Email not sent ({e}). It will be sent on the next run."
 
     database.mark_as_notified([a["expose_id"] for a in apartments])
     return f"Sent email with {len(apartments)} apartment(s) to {user}."
